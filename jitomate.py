@@ -49,12 +49,21 @@ def extraer_datos():
 
     soup = BeautifulSoup(respuesta.text, "html.parser")
 
-    for tabla in soup.find_all("table"):
+    print("Código HTTP:", respuesta.status_code)
+    print(
+        "Título:",
+        soup.title.get_text(strip=True) if soup.title else "Sin título"
+    )
+    print("Tablas encontradas:", len(soup.find_all("table")))
+
+    for numero, tabla in enumerate(soup.find_all("table"), 1):
 
         encabezados = [
-            celda.get_text(" ", strip=True).lower()
-            for celda in tabla.find_all("th", recursive=False)
+            celda.get_text(" ", strip=True).lower().strip()
+            for celda in tabla.find_all("th")
         ]
+
+        print(f"Tabla {numero}: {encabezados}")
 
         if not all(
             campo in encabezados
@@ -71,7 +80,7 @@ def extraer_datos():
 
         for fila in tabla.find_all("tr")[1:]:
 
-            celdas = fila.find_all(["td", "th"], recursive=False)
+            celdas = fila.find_all(["td", "th"])
 
             if len(celdas) <= max(indices.values()):
                 continue
@@ -101,6 +110,7 @@ def extraer_datos():
             registros.append((fecha, precio))
 
         if registros:
+            print("Precios encontrados:", registros)
             return registros
 
     return []
@@ -111,7 +121,9 @@ def guardar_datos(registros):
     fechas = {fecha for fecha, precio in registros}
 
     if len(fechas) != 1:
-        raise ValueError("Los registros tienen fechas diferentes.")
+        raise ValueError(
+            "Los registros tienen fechas diferentes."
+        )
 
     fecha = registros[0][0]
 
