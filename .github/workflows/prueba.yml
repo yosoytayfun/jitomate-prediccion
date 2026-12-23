@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   prueba:
@@ -25,3 +25,11 @@ jobs:
 
       - name: Ejecutar programa
         run: python jitomate.py
+
+      - name: Guardar historial en GitHub
+        run: |
+          git config user.name "GitHub Actions"
+          git config user.email "actions@github.com"
+          git add historial_jitomate.txt
+          git diff --cached --quiet || git commit -m "Actualizar historial de precios"
+          git push
