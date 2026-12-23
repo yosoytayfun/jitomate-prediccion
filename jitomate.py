@@ -11,11 +11,11 @@ URL = "https://preciosdemexico.mx/precio-del-jitomate-saladette-hoy/nayarit/"
 ARCHIVO = Path("historial_jitomate.txt")
 
 MESES = {
-    "ene": "01", "feb": "02", "mar": "03",
-    "abr": "04", "may": "05", "jun": "06",
-    "jul": "07", "ago": "08", "sep": "09",
-    "sept": "09", "oct": "10", "nov": "11",
-    "dic": "12"
+    "ene": 1, "feb": 2, "mar": 3,
+    "abr": 4, "may": 5, "jun": 6,
+    "jul": 7, "ago": 8, "sep": 9,
+    "sept": 9, "oct": 10, "nov": 11,
+    "dic": 12
 }
 
 
@@ -27,10 +27,17 @@ def convertir_fecha(fecha):
 
     dia, mes, anio = partes
 
-    return f"{int(dia):02d}/{MESES[mes]}/{anio}"
+    fecha_obj = datetime(
+        int(anio),
+        MESES[mes],
+        int(dia)
+    )
+
+    return fecha_obj.strftime("%d/%m/%Y")
 
 
 def extraer_datos():
+
     respuesta = requests.get(
         URL,
         headers={"User-Agent": "Mozilla/5.0"},
@@ -43,9 +50,10 @@ def extraer_datos():
     soup = BeautifulSoup(respuesta.text, "html.parser")
 
     for tabla in soup.find_all("table"):
+
         encabezados = [
             celda.get_text(" ", strip=True).lower()
-            for celda in tabla.find_all("th")
+            for celda in tabla.find_all("th", recursive=False)
         ]
 
         if not all(
@@ -62,7 +70,8 @@ def extraer_datos():
         registros = []
 
         for fila in tabla.find_all("tr")[1:]:
-            celdas = fila.find_all(["td", "th"])
+
+            celdas = fila.find_all(["td", "th"], recursive=False)
 
             if len(celdas) <= max(indices.values()):
                 continue
@@ -98,12 +107,15 @@ def extraer_datos():
 
 
 def guardar_datos(registros):
+
+    fechas = {fecha for fecha, precio in registros}
+
+    if len(fechas) != 1:
+        raise ValueError("Los registros tienen fechas diferentes.")
+
     fecha = registros[0][0]
 
-    precios = [
-        precio for fecha_registro, precio in registros
-        if fecha_registro == fecha
-    ]
+    precios = [precio for _, precio in registros]
 
     promedio = mean(precios)
 
@@ -118,7 +130,6 @@ def guardar_datos(registros):
         encoding="utf-8"
     ).splitlines()
 
-    # Sustituir el registro si esa fecha ya existe.
     nuevas_lineas = [
         registro for registro in lineas
         if not registro.startswith(fecha + " |")
@@ -135,14 +146,14 @@ def guardar_datos(registros):
 
 
 def main():
+
     try:
         print("Consultando precios de Nayarit...")
 
         registros = extraer_datos()
 
         if not registros:
-            print("No se encontraron precios.")
-            return
+            raise ValueError("No se encontraron precios.")
 
         guardar_datos(registros)
 
@@ -150,6 +161,7 @@ def main():
 
     except Exception as error:
         print("Error:", error)
+        raise
 
 
 if __name__ == "__main__":
